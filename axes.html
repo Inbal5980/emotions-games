@@ -271,33 +271,34 @@ function quiz(){
 }
 
 /* ================= 2. group sort ================= */
-const FAM={
-  joy:['שמחה','התלהבות','עליזות','אושר','הנאה'],
-  sad:['עצב','ייאוש','אומללות','דיכאון','אשמה'],
-  fear:['פחד','בהלה','אימה','חרדה','חלחלה'],
-  anger:['כעס','מרמור','תסכול','עצבנות','עוינות','רוגז'],
-  surprise:['הפתעה','הלם','התפעלות','השתאות'],
-  antic:['ציפייה','געגוע','כיסופים','דאגה','מתח'],
-  trust:['קבלה','אהדה','הערצה'],
-  disgust:['דחייה','אדישות','תיעוב','רתיעה']
+const FAM={ /* two words per basic emotion, each with a hint */
+  joy:[['אושר','הרגשה טובה מאוד, שנמשכת לאורך זמן'],['התלהבות','מלאי אנרגיה וחיוך לקראת משהו']],
+  sad:[['ייאוש','תחושה שאין תקווה ושום דבר לא ישתפר'],['דכדוך','עצב שקט ומתמשך, בלי חשק לכלום']],
+  fear:[['חרדה','דאגה חזקה ממשהו רע שעלול לקרות'],['בהלה','פחד פתאומי וחזק, הלב קופץ']],
+  anger:[['זעם','הכעס בעוצמה הכי חזקה, במרכז הגלגל'],['מטרד','כעס קטן ועדין, כמו זבוב שמזמזם']],
+  surprise:[['הלם','משהו לא צפוי שמשתק אותנו לרגע'],['תדהמה','"וואו!" עם פה פעור']],
+  antic:[['סקרנות','רוצים לגלות מה יקרה או מה יש שם'],['דריכות','מחכים בקשב מלא למה שעומד לקרות']],
+  trust:[['אמון','סומכים על מישהו ומרגישים בטוחים איתו'],['הערצה','מעריכים מישהו מאוד, ורוצים להיות כמוהו']],
+  disgust:[['תיעוב','גועל חזק במיוחד ממשהו או ממישהו'],['סלידה','רצון להתרחק ממשהו לא נעים']]
 };
 const ORDER=['joy','trust','fear','surprise','sad','disgust','anger','antic'];
 function sort(){
-  const all=[];Object.keys(FAM).forEach(k=>FAM[k].forEach(w=>{if(w!==E[k].n)all.push({w,k})}));
-  let deck=shuffle(all),total=0,right=0,round=0;
-  const deal=()=>{round++;const words=deck.splice(0,10);if(!words.length){return endScreen('מיון רגשות בסיסיים',right,total,'כל רגש שאנחנו מכירים קרוב לאחד משמונת הרגשות הבסיסיים, או משלב כמה מהם.',sort)}
-    setScore('סבב '+round);
-    shell('מיון רגשות בסיסיים','גררו כל רגש למשפחה שלו (או לחצו על רגש ואז על משפחה).',
-      '<div class="pool zone" id="pool">'+words.map((x,j)=>'<button type="button" class="chip" data-j="'+j+'">'+x.w+'</button>').join('')+'</div>'+
-      '<div class="bins">'+ORDER.map(k=>'<div class="bin zone" data-k="'+k+'" style="--c:'+E[k].c+'"><div class="head">'+(E[k].img?'<img src="'+IMG[E[k].img]+'" alt="">':'<i></i>')+E[k].n+'</div><div class="in"></div></div>').join('')+'</div>'+
+  const r1=[],r2=[];Object.keys(FAM).forEach(k=>{const p=shuffle(FAM[k]);r1.push({w:p[0][0],h:p[0][1],k});r2.push({w:p[1][0],h:p[1][1],k})});
+  let deck=shuffle(r1).concat(shuffle(r2)),total=0,right=0,round=0;
+  const deal=()=>{round++;const words=deck.splice(0,8);if(!words.length){return endScreen('מיון רגשות בסיסיים',right,total,'כל רגש שאנחנו מכירים קרוב לאחד משמונת הרגשות הבסיסיים, או משלב כמה מהם.',sort)}
+    setScore('סבב '+round+' מתוך 2');
+    shell('מיון רגשות בסיסיים','גררו כל רגש למשפחה שלו (או לחצו על רגש ואז על משפחה). בכל סבב יש מילה אחת לכל רגש בסיסי.',
+      '<div class="pool zone" id="pool">'+words.map((x,j)=>'<button type="button" class="chip" data-j="'+j+'" title="'+x.h+'">'+x.w+'</button>').join('')+'</div>'+
+      '<p class="sub" id="hint" aria-live="polite" style="min-height:1.6em;color:var(--yellow);font-weight:500">💡 לחצו על מילה כדי לראות רמז</p>'+
+      '<div class="bins" style="margin-top:8px">'+ORDER.map(k=>'<div class="bin zone" data-k="'+k+'" style="--c:'+E[k].c+'"><div class="head">'+(E[k].img?'<img src="'+IMG[E[k].img]+'" alt="">':'<i></i>')+E[k].n+'</div><div class="in"></div></div>').join('')+'</div>'+
       '<div class="row"><button class="pill pg" id="check" type="button" disabled>בדיקה</button></div>');
     const pool=$('#pool'),chk=$('#check');
     const upd=()=>{chk.disabled=pool.querySelectorAll('.chip').length>0};
     document.querySelectorAll('.zone').forEach(wireZone);
-    document.querySelectorAll('.chip').forEach(ch=>wireChip(ch,z=>{(z.id==='pool'?pool:z.querySelector('.in')).appendChild(ch);upd()}));
+    document.querySelectorAll('.chip').forEach(ch=>{const sh=()=>{$('#hint').textContent='💡 '+words[+ch.dataset.j].w+': '+words[+ch.dataset.j].h};ch.addEventListener('pointerdown',sh);ch.addEventListener('focus',sh);wireChip(ch,z=>{(z.id==='pool'?pool:z.querySelector('.in')).appendChild(ch);upd()})});
     chk.addEventListener('click',()=>{let r=0;document.querySelectorAll('.bin').forEach(b=>b.querySelectorAll('.chip').forEach(ch=>{const x=words[+ch.dataset.j];ch.disabled=true;
         if(x.k===b.dataset.k){ch.classList.add('ok');r++}else{ch.classList.add('no');ch.insertAdjacentHTML('beforeend','<span class="fix">'+E[x.k].n+'</span>')}}));
-      right+=r;total+=words.length;chk.outerHTML='<p class="sub" style="font-weight:700">'+r+' מתוך '+words.length+' במקום הנכון</p><button class="pill py" id="nextr" type="button">'+(deck.length?'סבב נוסף':'לתוצאה')+'</button>';
+      right+=r;total+=words.length;$('#hint').textContent='';chk.outerHTML='<p class="sub" style="font-weight:700">'+r+' מתוך '+words.length+' במקום הנכון</p><button class="pill py" id="nextr" type="button">'+(deck.length?'סבב נוסף':'לתוצאה')+'</button>';
       $('#nextr').addEventListener('click',deal);if(r===words.length)confetti()});
   };
   deal();
