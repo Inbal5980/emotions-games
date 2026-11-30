@@ -1,9 +1,9 @@
-<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>נכון או לא נכון</title><script>window.DEFAULT_GAME="tf"</script>
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>נכון או לא נכון?</title><script>window.DEFAULT_GAME="tf"</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
-</head><body><style>
+<style>
 /* Layout: same look as the class Genially deck – deep navy, floating colored dots, the six emoji characters, white Rubik type, bright pill buttons. Single dark theme on purpose. */
 :root{
   color-scheme:dark;
@@ -174,12 +174,14 @@ const GAMES=[
   {key:'sort',name:'מיון רגשות בסיסיים',sub:'לאיזו משפחה שייך כל רגש?',cls:'po'},
   {key:'axes',name:'מנעד הרגשות',sub:'כיוון ועוצמה',cls:'pg'},
   {key:'opp',name:'זוגות מנוגדים',sub:'4 הזוגות של פלוטצ\'יק',cls:'pb'},
-  {key:'tf',name:'נכון או לא נכון?',sub:'מאפייני הרגשות',cls:'pp'}
+  {key:'tf',name:'נכון או לא נכון?',sub:'מאפייני הרגשות',cls:'pp'},
+  {key:'wheel',name:'גלגל הרגשות',sub:'מיון + זוגות מנוגדים',cls:'po',hidden:true}
 ];
-let solo=false,cur=null;
+let solo=false,cur=null,chain=null;
 function setScore(t){const s=$('#score');if(t==null){s.hidden=true}else{s.hidden=false;s.textContent=t}}
 function route(){const k=location.hash.slice(1)||window.DEFAULT_GAME||'';const g=GAMES.find(x=>x.key===k);solo=!!g;selChip=null;if(g)start(k);else menu()}
-function start(k){cur=k;({quiz:quiz,sort:sort,axes:axes,opp:opp,tf:tf})[k]()}
+function start(k){cur=k;chain=null;({quiz:quiz,sort:sort,axes:axes,opp:opp,tf:tf,wheel:wheel})[k]()}
+function wheel(){chain={stage:1,res:[]};sort()}
 $('#home').addEventListener('click',()=>{if(solo)start(cur);else menu()});
 function goMenu(){try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}menu()}
 function homeLabel(){$('#home').textContent=solo?'מההתחלה':'כל המשחקים'}
@@ -189,11 +191,17 @@ function menu(){
   cur=null;homeLabel();setScore(null);$('#home').style.visibility='hidden';
   $('#main').innerHTML='<section class="hero">'+img('joy','emo deco e1')+img('fear','emo deco e2')+img('sad','emo deco e3')+img('disgust','emo deco e4')+
     '<h1>משחקי רגשות</h1><p class="sub">חמישה משחקים קצרים על הרגשות הבסיסיים של פלוטצ\'יק</p></section>'+
-    '<div class="pills">'+GAMES.map(g=>'<button type="button" class="pill '+g.cls+'" data-k="'+g.key+'">'+g.name+'<small>'+g.sub+'</small></button>').join('')+'</div>';
+    '<div class="pills">'+GAMES.filter(g=>!g.hidden).map(g=>'<button type="button" class="pill '+g.cls+'" data-k="'+g.key+'">'+g.name+'<small>'+g.sub+'</small></button>').join('')+'</div>';
   document.querySelectorAll('.pill[data-k]').forEach(b=>b.addEventListener('click',()=>{try{history.replaceState(null,'','#'+b.dataset.k)}catch(_){}solo=false;start(b.dataset.k)}));
 }
 function shell(title,sub,body){$('#home').style.visibility='visible';homeLabel();$('#main').innerHTML='<div class="stage"><h2>'+title+'</h2>'+(sub?'<p class="sub">'+sub+'</p>':'')+body+'</div>'}
 function endScreen(title,n,of,msg,again){
+  if(chain){chain.res.push([title,n,of]);
+    if(chain.stage===1){chain.stage=2;setScore(null);
+      shell('שלב 1 מתוך 2 הושלם','','<div class="end">'+img('joy','','שמחה')+'<p class="n">'+n+' / '+of+'</p><p class="sub">'+msg+'</p><p class="sub">עכשיו, כשאתם מכירים את שמונת הרגשות הבסיסיים: מי מהם הפוך למי?</p><div class="row"><button class="pill pb" id="next2" type="button">לשלב 2: זוגות מנוגדים</button></div></div>');
+      $('#next2').addEventListener('click',()=>opp());return}
+    const r=chain.res;chain=null;const N=r[0][1]+r[1][1],O=r[0][2]+r[1][2];
+    return endScreen('גלגל הרגשות',N,O,'מיון: '+r[0][1]+' / '+r[0][2]+' · זוגות מנוגדים: '+r[1][1]+' / '+r[1][2]+'. שמונה רגשות בסיסיים, ארבעה זוגות מנוגדים, וכל שאר הרגשות קרובים לאחד מהם או משלבים כמה מהם.',wheel)}
   const good=n/of>=.7;setScore(null);
   shell(title,'','<div class="end">'+img(good?'joy':'surprise','',good?'שמחה':'הפתעה')+'<p class="n">'+n+' / '+of+'</p><p class="sub">'+msg+'</p><div class="row"><button class="pill py" id="again" type="button">שוב</button>'+(solo?'':'<button class="pill pb" id="tomenu" type="button">כל המשחקים</button>')+'</div></div>');
   $('#again').addEventListener('click',again);const m=$('#tomenu');if(m)m.addEventListener('click',()=>{goMenu()});
@@ -371,4 +379,4 @@ function tf(){
 
 window.addEventListener('hashchange',route);route();
 })();
-</script></body></html>
+</script>
