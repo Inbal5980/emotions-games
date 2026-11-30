@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>מודל הרגשות של פלוצ'יק - תלת-ממד אינטראקטיבי</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * {
+      font-family: 'Heebo', sans-serif;
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #1d2956 0%, #0a0f24 65%, #050814 100%);
+      color: #f8fafc;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.65);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.3);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
+    }
+  </style>
+</head>
+<body class="select-none">
+  <!-- 3D Canvas Container -->
+  <div id="canvas-container" aria-label="מודל תלת-ממדי של גלגל הרגשות של פלוצ'יק"></div>
+
+  <!-- Fallback / Error Banner if WebGL or Three.js fails -->
+  <div id="scene-fallback" class="hidden fixed inset-0 z-10 flex items-center justify-center p-6 pointer-events-none">
+    <div class="glass-panel pointer-events-auto max-w-md rounded-3xl p-5 text-center space-y-2 border border-rose-500/40">
+      <div class="text-2xl">⚠️</div>
+      <h2 class="text-sm font-extrabold text-white">לא ניתן להציג את הסצנה התלת-ממדית</h2>
+      <p id="scene-fallback-reason" class="text-xs text-slate-300 leading-relaxed">
+        ייתכן שהדפדפן חסם טעינת ספריות חיצוניות או ש-WebGL אינו זמין כרגע.
+      </p>
+    </div>
+  </div>
+
+  <!-- Top Bar -->
+  <header class="fixed top-0 inset-x-0 z-20 pointer-events-none p-2.5 sm:p-4">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="glass-panel pointer-events-auto rounded-2xl px-3.5 py-2 flex items-center gap-2.5">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-amber-400 via-rose-500 to-indigo-600 flex items-center justify-center text-base sm:text-lg shadow-lg">
+          🌸
+        </div>
+        <div>
+          <h1 class="text-xs sm:text-base font-extrabold tracking-tight text-white">
+            גלגל הרגשות של פלוצ'יק — 3D
+          </h1>
+          <p class="text-[10px] sm:text-xs text-slate-300">
+            עוצמה, ניגודים ושילובי רגשות (דיאדות) • גרור לסיבוב, גלול לזום
+          </p>
+        </div>
+      </div>
+
+      <!-- Mode & View Controls -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 pointer-events-auto">
+        <div class="glass-panel rounded-xl p-1 flex items-center gap-1">
+          <button id="btn-mode-wheel" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-indigo-500 text-white shadow">
+            גלגל
+          </button>
+          <button id="btn-mode-dyads" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-300 hover:text-white">
+            דיאדות
+          </button>
+          <button id="btn-mode-opposites" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-300 hover:text-white">
+            ניגודים
+          </button>
+        </div>
+
+        <button id="btn-toggle-labels" type="button" class="glass-panel hover:bg-slate-800 text-xs font-bold px-2.5 sm:px-3 py-2 rounded-xl text-slate-200 transition cursor-pointer">
+          הסתר תוויות
+        </button>
+        <button id="btn-explode" type="button" class="glass-panel hover:bg-slate-800 text-xs font-bold px-2.5 sm:px-3 py-2 rounded-xl text-slate-200 transition cursor-pointer">
+          פתיחת שכבות עוצמה
+        </button>
+        <button id="btn-reset-view" type="button" class="glass-panel hover:bg-slate-800 text-xs font-bold px-2.5 sm:px-3 py-2 rounded-xl text-slate-200 transition cursor-pointer">
+          איפוס מבט
+        </button>
+        <button id="btn-toggle-panel" type="button" class="glass-panel hover:bg-slate-800 text-xs font-extrabold px-3 py-2 rounded-xl text-amber-300 border border-amber-400/40 transition cursor-pointer flex items-center gap-1.5 shadow-md">
+          <span>📖</span>
+          <span id="btn-toggle-panel-label">הסתר הסבר</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Clear Floating Quick-Access Button When Explanation Panel Is Hidden -->
+  <button id="btn-open-explanation-fab" type="button" class="hidden fixed bottom-4 right-4 z-20 px-4 py-2.5 rounded-2xl bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs sm:text-sm font-extrabold shadow-2xl border border-indigo-300/40 transition cursor-pointer items-center gap-2">
+    <span class="text-base">📖</span>
+    <span>פתח הסבר על הרגשות</span>
+  </button>
+
+  <!-- Right Inspector / Explanation Panel (Desktop Sidebar & Mobile Bottom Sheet) -->
+  <aside id="inspector-panel" class="fixed bottom-0 inset-x-0 sm:inset-x-auto sm:top-20 sm:bottom-4 sm:right-4 z-20 sm:w-[370px] pointer-events-none flex flex-col justify-end transition-all duration-300">
+    <div class="glass-panel pointer-events-auto rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 max-h-[42vh] sm:max-h-full overflow-y-auto custom-scroll space-y-4">
+      <!-- Panel Header with Explicit Close/Hide Action -->
+      <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-700/70">
+        <div class="flex items-center gap-2">
+          <span class="text-base">📖</span>
+          <div>
+            <div class="text-xs font-extrabold text-white">מדריך והסבר מודל פלוצ'יק</div>
+            <div class="text-[11px] text-slate-400">בחר רגש או עוצמה לקבלת הסבר מפורט</div>
+          </div>
+        </div>
+        <button id="btn-close-panel-inside" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200 border border-slate-700 transition cursor-pointer">
+          הסתר ✕
+        </button>
+      </div>
+
+      <!-- Emotion Selector Pills -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-slate-300">8 הרגשות הבסיסיים</span>
+          <span class="text-[11px] text-slate-400">לחץ על רגש או על עלי הכותרת</span>
+        </div>
+        <div id="emotion-pills" class="grid grid-cols-4 gap-1.5"></div>
+      </div>
+
+      <!-- Selected Emotion Details -->
+      <div id="emotion-card" class="rounded-2xl p-3.5 bg-slate-900/75 border border-slate-700/70 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span id="selected-icon" class="text-2xl">😊</span>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 id="selected-name" class="text-lg font-extrabold text-white">שמחה</h2>
+                <span id="selected-opposite-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                  מול: עצב
+                </span>
+              </div>
+              <p id="selected-summary" class="text-xs text-slate-300 mt-0.5 leading-relaxed">
+                תחושת התרוממות רוח, חיוניות ושביעות רצון חיובית.
+              </p>
+            </div>
+          </div>
+          <button id="btn-explain-current" type="button" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/35 text-indigo-200 border border-indigo-400/40 text-[11px] font-extrabold transition cursor-pointer">
+            הסבר רגש
+          </button>
+        </div>
+
+        <!-- 3 Intensity Levels -->
+        <div>
+          <div class="text-[11px] font-bold text-slate-400 mb-1.5">
+            עוצמת הרגש — לחץ על דרגה לקבלת הסבר (ככל שמתקרבים למרכז — העוצמה גוברת):
+          </div>
+          <div class="grid grid-cols-3 gap-1.5" id="intensity-buttons"></div>
+        </div>
+
+        <div id="intensity-desc" class="text-xs rounded-xl p-2.5 bg-slate-950/70 text-slate-200 border border-slate-800 leading-relaxed"></div>
+      </div>
+
+      <!-- Dyads Lab -->
+      <div id="dyad-panel" class="hidden rounded-2xl p-3.5 bg-indigo-950/45 border border-indigo-500/35 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-extrabold text-indigo-200">מעבדת שילובי רגשות (דיאדות)</h3>
+          <span class="text-[11px] text-indigo-300">שילוב שני רגשות</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="dyad-a" class="block text-[11px] text-slate-300 mb-1">רגש ראשון</label>
+            <select id="dyad-a" class="w-full rounded-xl bg-slate-900 border border-slate-700 text-xs text-white px-2.5 py-2 focus:outline-none focus:border-indigo-400"></select>
+          </div>
+          <div>
+            <label for="dyad-b" class="block text-[11px] text-slate-300 mb-1">רגש שני</label>
+            <select id="dyad-b" class="w-full rounded-xl bg-slate-900 border border-slate-700 text-xs text-white px-2.5 py-2 focus:outline-none focus:border-indigo-400"></select>
+          </div>
+        </div>
+        <div id="dyad-result" class="rounded-xl p-3 bg-slate-950/80 border border-indigo-400/30 space-y-1">
+          <div class="flex items-center justify-between">
+            <span id="dyad-title" class="text-sm font-extrabold text-amber-300">אהבה</span>
+            <span id="dyad-type" class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">דיאדה ראשונית</span>
+          </div>
+          <p id="dyad-explanation" class="text-xs text-slate-300 leading-relaxed"></p>
+        </div>
+      </div>
+
+      <!-- Opposites Explanation -->
+      <div id="opposites-panel" class="hidden rounded-2xl p-3.5 bg-rose-950/35 border border-rose-500/30 space-y-2">
+        <h3 class="text-xs font-extrabold text-rose-200">ציר הרגשות המנוגדים</h3>
+        <p id="opposites-text" class="text-xs text-slate-200 leading-relaxed"></p>
+      </div>
+
+      <!-- Core Principles Summary -->
+      <div class="rounded-2xl p-3 bg-slate-900/55 border border-slate-800 text-[11px] text-slate-300 space-y-1.5 leading-relaxed">
+        <div class="font-bold text-slate-100">עקרונות המודל של פלוצ'יק:</div>
+        <div>• <b>8 רגשות יסוד</b> מסודרים במעגל; רגשות סמוכים דומים ויוצרים שילובים.</div>
+        <div>• <b>עוצמה ועוררות</b> עולות ככל שנעים מהשוליים החיצוניים אל המרכז (או מעלה בציר הגובה).</div>
+        <div>• <b>ניגודים</b> נמצאים בדיוק זה מול זה בקוטר הגלגל.</div>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    // =========================================================================
+    // DATA MODEL: PLUTCHIK'S WHEEL OF EMOTIONS (HEBREW)
+    // =========================================================================
+    const EMOTIONS = [
+      {
+        id: 'joy',
+        name: 'שמחה',
+        icon: '😊',
+        angleDeg: 0,
+        hex: '#FACC15',
+        oppositeId: 'sadness',
+        summary: 'תחושת התרוממות רוח, חיוניות ושביעות רצון חיובית.',
+        low: {
+          name: 'שלווה',
+          desc: 'רוגע עדין, נינוחות ושביעות רצון שקטה ללא עוררות גבוהה.'
+        },
+        mid: {
+          name: 'שמחה',
+          desc: 'תחושת טוב, אופטימיות וחיוניות מורגשת במצב הרוח.'
+        },
+        high: {
+          name: 'התלהבות',
+          desc: 'שיא העוררות החיובית — התרגשות סוחפת, תשוקה ואנרגיה גבוהה.'
+        }
+      },
+      {
+        id: 'trust',
+        name: 'אמון',
+        icon: '🤝',
+        angleDeg: 45,
+        hex: '#4ADE80',
+        oppositeId: 'disgust',
+        summary: 'תחושת ביטחון, קבלה ופתיחות כלפי אדם, קבוצה או מצב.',
+        low: {
+          name: 'קבלה',
+          desc: 'פתיחות מתונה והסכמה לקבל את המציאות או האחר כפי שהוא.'
+        },
+        mid: {
+          name: 'אמון',
+          desc: 'הסתמכות בטוחה ותחושת אמינות הדדית וקשר יציב.'
+        },
+        high: {
+          name: 'הערצה',
+          desc: 'עוצמה גבוהה של פליאה חיובית, כבוד עמוק והתפעלות.'
+        }
+      },
+      {
+        id: 'fear',
+        name: 'פחד',
+        icon: '😨',
+        angleDeg: 90,
+        hex: '#10B981',
+        oppositeId: 'anger',
+        summary: 'תגובה הגנתית לאיום נתפס, סכנה או חוסר ודאות.',
+        low: {
+          name: 'חשש',
+          desc: 'דריכות קלה, זהירות או אי-נוחות מפני אפשרות של קושי.'
+        },
+        mid: {
+          name: 'פחד',
+          desc: 'תחושת איום ברורה המעוררת דריכות, הימנעות או חיפוש הגנה.'
+        },
+        high: {
+          name: 'אימה',
+          desc: 'עוצמת פחד קיצונית ומשתקת מול סכנה מיידית או מאיימת.'
+        }
+      },
+      {
+        id: 'surprise',
+        name: 'הפתעה',
+        icon: '😲',
+        angleDeg: 135,
+        hex: '#06B6D4',
+        oppositeId: 'anticipation',
+        summary: 'תגובה מהירה לגירוי בלתי צפוי המכוונת מחדש את הקשב.',
+        low: {
+          name: 'היסח דעת',
+          desc: 'סטייה קלה של תשומת הלב בעקבות גירוי קטן או לא צפוי.'
+        },
+        mid: {
+          name: 'הפתעה',
+          desc: 'תדהמה מובחנת מול אירוע או מידע שלא נצפו מראש.'
+        },
+        high: {
+          name: 'תדהמה',
+          desc: 'עוצמת הפתעה גבוהה המטלטלת את הציפיות וממקדת את כל הקשב.'
+        }
+      },
+      {
+        id: 'sadness',
+        name: 'עצב',
+        icon: '😢',
+        angleDeg: 180,
+        hex: '#3B82F6',
+        oppositeId: 'joy',
+        summary: 'תגובה לאובדן, פרידה, אכזבה או חסך משמעותי.',
+        low: {
+          name: 'מלנכוליה',
+          desc: 'עצבות רכה, הרהור שקט או כבדות קלה ונוגה.'
+        },
+        mid: {
+          name: 'עצב',
+          desc: 'תחושת יגון, צער או אובדן המלווה בהפניית מבט פנימה.'
+        },
+        high: {
+          name: 'צער עמוק',
+          desc: 'עוצמת כאב נפשי גבוהה וסוחפת בעקבות אובדן גדול או משבר.'
+        }
+      },
+      {
+        id: 'disgust',
+        name: 'גועל',
+        icon: '🤢',
+        angleDeg: 225,
+        hex: '#A855F7',
+        oppositeId: 'trust',
+        summary: 'דחייה והתרחקות ממשהו שמעורר סלידה פיזית, מוסרית או רעיונית.',
+        low: {
+          name: 'שעמום',
+          desc: 'חוסר עניין ורוויה הגורמים לרצון להתרחק מהגירוי הנוכחי.'
+        },
+        mid: {
+          name: 'גועל',
+          desc: 'סלידה ברורה ודחייה ממשהו בלתי נסבל או דוחה.'
+        },
+        high: {
+          name: 'תיעוב',
+          desc: 'דחייה עזה וקיצונית המלווה בסלידה עמוקה.'
+        }
+      },
+      {
+        id: 'anger',
+        name: 'כעס',
+        icon: '😠',
+        angleDeg: 270,
+        hex: '#EF4444',
+        oppositeId: 'fear',
+        summary: 'תגובה לחסימת מטרה, עוול או פגיעה המעוררת אנרגיית התנגדות.',
+        low: {
+          name: 'מורת רוח',
+          desc: 'רוגז קל, קוצר רוח או אי-שביעות רצון מתמשכת.'
+        },
+        mid: {
+          name: 'כעס',
+          desc: 'תחושת התקוממות ברורה ודחף להתמודד מול מכשול או פגיעה.'
+        },
+        high: {
+          name: 'זעם',
+          desc: 'עוצמת כעס מתפרצת ובלתי מרוסנת כמעט.'
+        }
+      },
+      {
+        id: 'anticipation',
+        name: 'ציפייה',
+        icon: '🧐',
+        angleDeg: 315,
+        hex: '#F97316',
+        oppositeId: 'surprise',
+        summary: 'מוכנות מנטלית, סקרנות והתכווננות לקראת הבאות.',
+        low: {
+          name: 'סקרנות',
+          desc: 'עניין ראשוני ורצון לחקור, לדעת ולגלות מה יקרה.'
+        },
+        mid: {
+          name: 'ציפייה',
+          desc: 'דריכות מכוונת לעתיד, תכנון והמתנה למה שעתיד לבוא.'
+        },
+        high: {
+          name: 'דריכות שיא',
+          desc: 'מיקוד עז ומוכנות גבוהה מאוד לקראת מאורע משמעותי.'
+        }
+      }
+    ];
+
+    const DYADS = {
+      'joy+trust': { name: 'אהבה', type: 'דיאדה ראשונית (שכנים)', desc: 'שילוב של שמחה ואמון — חיבור עמוק, חום וקירבה.' },
+      'trust+fear': { name: 'כניעה', type: 'דיאדה ראשונית (שכנים)', desc: 'שילוב של אמון ופחד — קבלה והתמסרות מול כוח או דמות חזקה.' },
+      'fear+surprise': { name: 'יראה / השתאות מפוחדת', type: 'דיאדה ראשונית (שכנים)', desc: 'שילוב של פחד והפתעה — בהלה פתאומית מול משהו בלתי צפוי ומאיים.' },
+      'surprise+sadness': { name: 'אכזבה', type: 'דיאדה ראשונית (שכנים)', desc: 'שילוב של הפתעה ועצב — מפגש עם מציאות מאכזבת ששונה מהמצופה.' },
+      'sadness+disgust': { name: 'חרטה', type: 'דיאדה ראשונית (שכנים)', desc: 'שילוב של עצב וגועל — רצון לדחות ולהתרחק ממעשה או מצב מכאיב.' },
+      'disgust+anger': { name: 'בוז', type: 'דיאדה ראשונית (שכנים)', desc: 'שילוב של גועל וכעס — תחושת עליונות וזלזול כלפי האחר או מעשיו.' },
+      'anger+anticipation': { name: 'תוקפנות', type: 'דיאדה ראשונית (שכנים)', desc: 'שילוב של כעס וציפייה — דחף פעולה נמרץ ותקיף לקראת עימות או יעד.' },
+      'anticipation+joy': { name: 'אופטימיות', type: 'דיאדה ראשונית (שכנים)', desc: 'שילוב של ציפייה ושמחה — תקווה חיובית וציפייה לטוב.' },
+      'joy+fear': { name: 'אשמה / חרדה מעורבת', type: 'שילוב מורכב', desc: 'מתח בין משיכה חיובית לבין חשש או דאגה.' },
+      'joy+anger': { name: 'גאווה תחרותית', type: 'שילוב מורכב', desc: 'אנרגיה גבוהה של ניצחון והתעלות לצד עמידה על שלך.' },
+      'trust+anticipation': { name: 'תקווה', type: 'שילוב קרוב', desc: 'אמון בכך שציפייה חיובית תתממש.' },
+      'sadness+anticipation': { name: 'געגוע / תקווה מהולה בעצב', type: 'שילוב מורכב', desc: 'כיסופים למשהו אהוב או חסר תוך מבט קדימה.' },
+      'fear+anger': { name: 'התגוננות חריפה', type: 'שילוב קרוב', desc: 'שילוב בין איום לבין תגובת נגד נחושה.' }
+    };
+
+    function getEmotion(id) {
+      return EMOTIONS.find((e) => e.id === id) || EMOTIONS[0];
+    }
+
+    function getDyadInfo(idA, idB) {
+      if (idA === idB) {
+        const em = getEmotion(idA);
+        return {
+          name: `${em.name} טהורה`,
+          type: 'רגש יסוד בודד',
+          desc: `בחרת ב"${em.name}" בשני הצדדים. נסה לבחור רגש שני כדי לראות כיצד נוצר שילוב רגשי (דיאדה).`
+        };
+      }
+      const key1 = `${idA}+${idB}`;
+      const key2 = `${idB}+${idA}`;
+      if (DYADS[key1]) return DYADS[key1];
+      if (DYADS[key2]) return DYADS[key2];
+
+      const eA = getEmotion(idA);
+      const eB = getEmotion(idB);
+      return {
+        name: `${eA.name} + ${eB.name}`,
+        type: 'שילוב רגשי מותאם',
+        desc: `חוויה מורכבת המשלבת את "${eA.name}" (${eA.summary}) יחד עם "${eB.name}" (${eB.summary}).`
+      };
+    }
+
+    // =========================================================================
+    // APP STATE
+    // =========================================================================
+    const state = {
+      selectedEmotionId: 'joy',
+      selectedIntensity: 'mid', // 'low' | 'mid' | 'high'
+      mode: 'wheel',          // 'wheel' | 'dyads' | 'opposites'
+      dyadA: 'joy',
+      dyadB: 'trust',
+      exploded: false,
+      showLabels: true,
+      hoveredPetal: null
+    };
+
+    // =========================================================================
+    // THREE.JS 3D SCENE SETUP & INTERACTION
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    let scene, camera, renderer, wheelGroup, petalsGroup, linksGroup, labelsGroup;
+    let petalMeshes = [];
+    let labelSprites = [];
+    let sceneReady = false;
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+
+    let isDragging = false;
+    let pointerDownPos = { x: 0, y: 0 };
+    let prevPointer = { x: 0, y: 0 };
+    const DEFAULT_ROT_X = 0.62;
+    const DEFAULT_ROT_Y = 0.45;
+    const DEFAULT_ZOOM = 11.4;
+    let targetRotX = DEFAULT_ROT_X;
+    let targetRotY = DEFAULT_ROT_Y;
+    let currentRotX = DEFAULT_ROT_X;
+    let currentRotY = DEFAULT_ROT_Y;
+    let targetZoom = DEFAULT_ZOOM;
+    let currentZoom = DEFAULT_ZOOM;
+    let panelCollapsed = false;
+
+    function isCompactViewport() {
+      const w = container.clientWidth || window.innerWidth || 800;
+      const h = container.clientHeight || window.innerHeight || 600;
+      return w < 640 || (w / Math.max(1, h)) < 0.85;
+    }
+
+    function getResponsiveZoom() {
+      const w = container.clientWidth || window.innerWidth || 800;
+      const h = container.clientHeight || window.innerHeight || 600;
+      const aspect = w / Math.max(1, h);
+      if (w < 640 || aspect < 0.85) {
+        const deficit = Math.max(0, 0.85 - aspect);
+        return Math.min(24.0, 17.5 + deficit * 9.5);
+      }
+      if (w < 900) {
+        return 13.8;
+      }
+      return DEFAULT_ZOOM;
+    }
+
+    function showSceneFallback(message) {
+      const fallback = document.getElementById('scene-fallback');
+      const reason = document.getElementById('scene-fallback-reason');
+      if (reason && message) reason.textContent = message;
+      if (fallback) fallback.classList.remove('hidden');
+    }
+
+    function createTextSprite(text, bgColor = 'rgba(15, 23, 42, 0.92)', textColor = '#ffffff', borderColor = 'rgba(255, 255, 255, 0.35)', fontSize = 32) {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.font = `800 ${fontSize}px Heebo, sans-serif`;
+      const metrics = ctx.measureText(text);
+      const padX = 22;
+      const padY = 12;
+      const width = Math.max(110, Math.ceil(metrics.width + padX * 2));
+      const height = Math.max(46, Math.ceil(fontSize + padY * 2));
+
+      canvas.width = width;
+      canvas.height = height;
+
+      ctx.font = `800 ${fontSize}px Heebo, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const radius = Math.min(20, height / 2);
+      ctx.beginPath();
+      ctx.moveTo(radius, 0);
+      ctx.arcTo(width, 0, width, height, radius);
+      ctx.arcTo(width, height, 0, height, radius);
+      ctx.arcTo(0, height, 0, 0, radius);
+      ctx.arcTo(0, 0, width, 0, radius);
+      ctx.closePath();
+
+      ctx.fillStyle = bgColor;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = borderColor;
+      ctx.stroke();
+
+      ctx.fillStyle = textColor;
+      ctx.fillText(text, width / 2, height / 2 + 1);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.minFilter = THREE.LinearFilter;
+      texture.needsUpdate = true;
+
+      const material = new THREE.SpriteMaterial({
+        map: texture,
+        transparent: true,
+        depthTest: false
+      });
+      const sprite = new THREE.Sprite(material);
+      const aspect = width / Math.max(1, height);
+      const baseHeight = isCompactViewport() ? 0.34 : 0.48;
+      sprite.scale.set(baseHeight * aspect, baseHeight, 1);
+      return sprite;
+    }
+
+    function updateLabelsState() {
+      if (!labelsGroup) return;
+      labelsGroup.visible = state.showLabels;
+
+      const selected = getEmotion(state.selectedEmotionId);
+      labelSprites.forEach(({ sprite, emotionId, isPrimary }) => {
+        if (!sprite || !sprite.material) return;
+        let active = emotionId === state.selectedEmotionId;
+        if (state.mode === 'opposites') {
+          active = emotionId === state.selectedEmotionId || emotionId === selected.oppositeId;
+        } else if (state.mode === 'dyads') {
+          active = emotionId === state.dyadA || emotionId === state.dyadB;
+        }
+
+        if (isPrimary) {
+          sprite.material.opacity = active ? 1.0 : 0.82;
+        } else {
+          sprite.material.opacity = active ? 0.98 : 0.42;
+        }
+      });
+    }
+
+    function buildEmotionLabels() {
+      if (!labelsGroup) return;
+      while (labelsGroup.children.length > 0) {
+        labelsGroup.remove(labelsGroup.children[0]);
+      }
+      labelSprites = [];
+
+      const compact = isCompactViewport();
+      const primaryRadius = compact ? 3.55 : 4.35;
+      const tierRadius = compact ? 3.15 : 3.72;
+      const explodeOffset = state.exploded ? 1.45 : 0;
+
+      EMOTIONS.forEach((emotion) => {
+        const rad = THREE.MathUtils.degToRad(emotion.angleDeg);
+        const cosA = Math.cos(rad);
+        const sinA = Math.sin(rad);
+
+        // Primary emotion label positioned around outer rim so it stays clear of petals
+        const primaryY = 0.85 + explodeOffset * 0.6;
+        const primarySprite = createTextSprite(
+          `${emotion.icon} ${emotion.name}`,
+          'rgba(15, 23, 42, 0.92)',
+          '#ffffff',
+          emotion.hex,
+          compact ? 28 : 34
+        );
+        primarySprite.position.set(cosA * primaryRadius, primaryY, sinA * primaryRadius);
+        labelsGroup.add(primarySprite);
+        labelSprites.push({ sprite: primarySprite, emotionId: emotion.id, isPrimary: true });
+
+        // Leader line connecting outer petal to primary label
+        const lineGeo = new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(cosA * 3.15, 0.35 + explodeOffset * 0.5, sinA * 3.15),
+          new THREE.Vector3(cosA * (primaryRadius - 0.35), primaryY, sinA * (primaryRadius - 0.35))
+        ]);
+        const lineMat = new THREE.LineBasicMaterial({
+          color: emotion.hex,
+          transparent: true,
+          opacity: 0.55
+        });
+        labelsGroup.add(new THREE.Line(lineGeo, lineMat));
+
+        // Low & High intensity labels for the selected emotion
+        if (emotion.id === state.selectedEmotionId) {
+          const lowSprite = createTextSprite(
+            `נמוכה: ${emotion.low.name}`,
+            'rgba(15, 23, 42, 0.94)',
+            '#e2e8f0',
+            emotion.hex,
+            compact ? 24 : 28
+          );
+          lowSprite.position.set(cosA * tierRadius, 0.15, sinA * tierRadius);
+          labelsGroup.add(lowSprite);
+          labelSprites.push({ sprite: lowSprite, emotionId: emotion.id, isPrimary: false });
+
+          const highSprite = createTextSprite(
+            `גבוהה: ${emotion.high.name}`,
+            'rgba(15, 23, 42, 0.94)',
+            '#fde68a',
+            emotion.hex,
+            compact ? 24 : 28
+          );
+          highSprite.position.set(cosA * (tierRadius - 0.55), 1.45 + explodeOffset, sinA * (tierRadius - 0.55));
+          labelsGroup.add(highSprite);
+          labelSprites.push({ sprite: highSprite, emotionId: emotion.id, isPrimary: false });
+        }
+      });
+
+      updateLabelsState();
+    }
+
+    function createWedgeGeometry(innerR, outerR, startAngle, endAngle, height) {
+      const shape = new THREE.Shape();
+      const segs = 16;
+      const step = (endAngle - startAngle) / segs;
+
+      shape.moveTo(Math.cos(startAngle) * innerR, Math.sin(startAngle) * innerR);
+      for (let i = 0; i <= segs; i++) {
+        const a = startAngle + step * i;
+        shape.lineTo(Math.cos(a) * outerR, Math.sin(a) * outerR);
+      }
+      for (let i = segs; i >= 0; i--) {
+        const a = startAngle + step * i;
+        shape.lineTo(Math.cos(a) * innerR, Math.sin(a) * innerR);
+      }
+      shape.closePath();
+
+      const extrudeSettings = {
+        depth: height,
+        bevelEnabled: true,
+        bevelSegments: 2,
+        steps: 1,
+        bevelSize: 0.025,
+        bevelThickness: 0.025
+      };
+
+      const geo = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+      geo.rotateX(-Math.PI / 2);
+      return geo;
+    }
+
+    function buildEmotionPetals() {
+      while (petalsGroup.children.length > 0) {
+        petalsGroup.remove(petalsGroup.children[0]);
+      }
+      petalMeshes = [];
+
+      const tiers = [
+        { key: 'low', innerR: 2.15, outerR: 3.15, height: 0.34, lightness: 0.62, yOffset: 0.0, explodeY: 0.0 },
+        { key: 'mid', innerR: 1.20, outerR: 2.12, height: 0.54, lightness: 0.52, yOffset: 0.12, explodeY: 1.05 },
+        { key: 'high', innerR: 0.34, outerR: 1.17, height: 0.76, lightness: 0.44, yOffset: 0.24, explodeY: 2.15 }
+      ];
+
+      const halfSpan = THREE.MathUtils.degToRad(21.2);
+
+      EMOTIONS.forEach((emotion) => {
+        const centerRad = THREE.MathUtils.degToRad(emotion.angleDeg);
+        const startA = centerRad - halfSpan;
+        const endA = centerRad + halfSpan;
+        const baseColor = new THREE.Color(emotion.hex);
+
+        tiers.forEach((tier) => {
+          const color = baseColor.clone();
+          const hsl = {};
+          color.getHSL(hsl);
+          color.setHSL(hsl.h, Math.min(1, hsl.s * 1.05), tier.lightness);
+
+          const geo = createWedgeGeometry(tier.innerR, tier.outerR, startA, endA, tier.height);
+          const mat = new THREE.MeshStandardMaterial({
+            color,
+            roughness: 0.32,
+            metalness: 0.08,
+            emissive: color.clone(),
+            emissiveIntensity: 0.08
+          });
+
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.y = tier.yOffset;
+          mesh.userData = {
+            emotionId: emotion.id,
+            intensity: tier.key,
+            baseY: tier.yOffset,
+            explodeY: tier.yOffset + tier.explodeY,
+            baseColor: color.clone(),
+            baseEmissiveIntensity: 0.08
+          };
+
+          petalsGroup.add(mesh);
+          petalMeshes.push(mesh);
+        });
+      });
+
+      buildEmotionLabels();
+      updatePetalHighlights();
+    }
+
+    function buildLinksGroup() {
+      while (linksGroup.children.length > 0) {
+        linksGroup.remove(linksGroup.children[0]);
+      }
+
+      const selected = getEmotion(state.selectedEmotionId);
+      const opp = getEmotion(selected.oppositeId);
+
+      if (state.mode === 'opposites') {
+        const r1 = THREE.MathUtils.degToRad(selected.angleDeg);
+        const r2 = THREE.MathUtils.degToRad(opp.angleDeg);
+        const p1 = new THREE.Vector3(Math.cos(r1) * 1.8, 1.35, Math.sin(r1) * 1.8);
+        const p2 = new THREE.Vector3(Math.cos(r2) * 1.8, 1.35, Math.sin(r2) * 1.8);
+        const curve = new THREE.LineCurve3(p1, p2);
+        const tubeGeo = new THREE.TubeGeometry(curve, 12, 0.055, 8, false);
+        const tubeMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
+        linksGroup.add(new THREE.Mesh(tubeGeo, tubeMat));
+      } else if (state.mode === 'dyads') {
+        const eA = getEmotion(state.dyadA);
+        const eB = getEmotion(state.dyadB);
+        const rA = THREE.MathUtils.degToRad(eA.angleDeg);
+        const rB = THREE.MathUtils.degToRad(eB.angleDeg);
+        const pA = new THREE.Vector3(Math.cos(rA) * 1.85, 1.45, Math.sin(rA) * 1.85);
+        const pB = new THREE.Vector3(Math.cos(rB) * 1.85, 1.45, Math.sin(rB) * 1.85);
+        const mid = pA.clone().add(pB).multiplyScalar(0.5).add(new THREE.Vector3(0, 0.75, 0));
+        const curve = new THREE.QuadraticBezierCurve3(pA, mid, pB);
+        const tubeGeo = new THREE.TubeGeometry(curve, 24, 0.06, 8, false);
+        const tubeMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+        linksGroup.add(new THREE.Mesh(tubeGeo, tubeMat));
+      }
+    }
+
+    function updatePetalHighlights() {
+      const selected = getEmotion(state.selectedEmotionId);
+
+      petalMeshes.forEach((mesh) => {
+        const { emotionId, intensity, baseColor, baseEmissiveIntensity } = mesh.userData;
+        let isHighlighted = false;
+
+        if (state.mode === 'wheel') {
+          isHighlighted = emotionId === state.selectedEmotionId && intensity === state.selectedIntensity;
+        } else if (state.mode === 'opposites') {
+          isHighlighted = emotionId === state.selectedEmotionId || emotionId === selected.oppositeId;
+        } else if (state.mode === 'dyads') {
+          isHighlighted = emotionId === state.dyadA || emotionId === state.dyadB;
+        }
+
+        const isHovered = state.hoveredPetal &&
+          state.hoveredPetal.emotionId === emotionId &&
+          state.hoveredPetal.intensity === intensity;
+
+        if (isHighlighted || isHovered) {
+          mesh.material.color.copy(baseColor).offsetHSL(0, 0.08, 0.12);
+          mesh.material.emissive.copy(baseColor);
+          mesh.material.emissiveIntensity = isHighlighted ? 0.42 : 0.28;
+        } else {
+          mesh.material.color.copy(baseColor);
+          mesh.material.emissive.copy(baseColor);
+          mesh.material.emissiveIntensity = baseEmissiveIntensity;
+        }
+      });
+
+      buildLinksGroup();
+      updateLabelsState();
+    }
+
+    function initThreeScene() {
+      if (typeof THREE === 'undefined') {
+        showSceneFallback('ספריית Three.js לא נטענה. בדוק חיבור לאינטרנט או הרשאות הטמעה בדף.');
+        return false;
+      }
+
+      try {
+        scene = new THREE.Scene();
+
+        const width = Math.max(1, container.clientWidth || window.innerWidth);
+        const height = Math.max(1, container.clientHeight || window.innerHeight);
+
+        camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+        targetZoom = getResponsiveZoom();
+        currentZoom = targetZoom;
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+        renderer.setSize(width, height);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
+
+        container.innerHTML = '';
+        container.appendChild(renderer.domElement);
+
+        const ambientLight = new THREE.AmbientLight(0xe2e8f0, 0.95);
+        scene.add(ambientLight);
+
+        const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 0.7);
+        scene.add(hemiLight);
+
+        const dirLight1 = new THREE.DirectionalLight(0xffffff, 1.05);
+        dirLight1.position.set(7, 13, 9);
+        scene.add(dirLight1);
+
+        const dirLight2 = new THREE.DirectionalLight(0x93c5fd, 0.55);
+        dirLight2.position.set(-8, 6, -7);
+        scene.add(dirLight2);
+
+        wheelGroup = new THREE.Group();
+        petalsGroup = new THREE.Group();
+        linksGroup = new THREE.Group();
+        labelsGroup = new THREE.Group();
+
+        wheelGroup.add(petalsGroup);
+        wheelGroup.add(linksGroup);
+        wheelGroup.add(labelsGroup);
+
+        // Central axis rod representing intensity / elevation
+        const axisGeo = new THREE.CylinderGeometry(0.045, 0.045, 3.6, 16);
+        const axisMat = new THREE.MeshStandardMaterial({
+          color: 0xcbd5e1,
+          metalness: 0.45,
+          roughness: 0.3
+        });
+        const axisMesh = new THREE.Mesh(axisGeo, axisMat);
+        axisMesh.position.y = 1.4;
+        wheelGroup.add(axisMesh);
+
+        // Subtle outer ring guide
+        const ringGeo = new THREE.RingGeometry(3.26, 3.31, 64);
+        ringGeo.rotateX(-Math.PI / 2);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0x64748b,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.35
+        });
+        wheelGroup.add(new THREE.Mesh(ringGeo, ringMat));
+
+        scene.add(wheelGroup);
+        buildEmotionPetals();
+        sceneReady = true;
+        return true;
+      } catch (err) {
+        showSceneFallback('לא ניתן ליצור הקשר WebGL בסביבה הנוכחית.');
+        return false;
+      }
+    }
+
+    function updateCameraTransform() {
+      if (!camera) return;
+      const radX = THREE.MathUtils.clamp(currentRotX, 0.18, 1.38);
+      const radY = currentRotY;
+      const dist = currentZoom;
+
+      camera.position.x = dist * Math.sin(radY) * Math.cos(radX);
+      camera.position.y = dist * Math.sin(radX);
+      camera.position.z = dist * Math.cos(radY) * Math.cos(radX);
+
+      const hasDesktopPanel = window.innerWidth >= 640 && !panelCollapsed;
+      const lookTargetX = hasDesktopPanel ? 1.15 : 0;
+      camera.lookAt(lookTargetX, 0.45, 0);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (!sceneReady || !renderer || !scene || !camera) return;
+
+      currentRotX += (targetRotX - currentRotX) * 0.12;
+      currentRotY += (targetRotY - currentRotY) * 0.12;
+      currentZoom += (targetZoom - currentZoom) * 0.12;
+
+      updateCameraTransform();
+
+      petalMeshes.forEach((mesh) => {
+        const goalY = state.exploded ? mesh.userData.explodeY : mesh.userData.baseY;
+        mesh.position.y += (goalY - mesh.position.y) * 0.12;
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    function handleResize() {
+      if (!sceneReady || !renderer || !camera) return;
+      const width = Math.max(1, container.clientWidth || window.innerWidth);
+      const height = Math.max(1, container.clientHeight || window.innerHeight);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+      targetZoom = getResponsiveZoom();
+      buildEmotionLabels();
+    }
+
+    // =========================================================================
+    // POINTER & RAYCASTING EVENTS
+    // =========================================================================
+    function updatePointerNDC(clientX, clientY) {
+      const rect = container.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+    }
+
+    function pickPetal(clientX, clientY) {
+      if (!sceneReady || !camera) return null;
+      updatePointerNDC(clientX, clientY);
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(petalMeshes, false);
+      return hits.length > 0 ? hits[0].object.userData : null;
+    }
+
+    function bindCanvasEvents() {
+      container.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+        prevPointer = { x: e.clientX, y: e.clientY };
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (isDragging) {
+          const dx = e.clientX - prevPointer.x;
+          const dy = e.clientY - prevPointer.y;
+          targetRotY -= dx * 0.008;
+          targetRotX = THREE.MathUtils.clamp(targetRotX + dy * 0.007, 0.18, 1.38);
+          prevPointer = { x: e.clientX, y: e.clientY };
+          return;
+        }
+
+        const hitData = pickPetal(e.clientX, e.clientY);
+        const prev = state.hoveredPetal;
+        const changed = (!prev && hitData) ||
+          (prev && !hitData) ||
+          (prev && hitData && (prev.emotionId !== hitData.emotionId || prev.intensity !== hitData.intensity));
+
+        if (changed) {
+          state.hoveredPetal = hitData;
+          container.style.cursor = hitData ? 'pointer' : 'grab';
+          updatePetalHighlights();
+        }
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        const distMoved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+        if (distMoved < 6) {
+          const hitData = pickPetal(e.clientX, e.clientY);
+          if (hitData) {
+            state.selectedEmotionId = hitData.emotionId;
+            state.selectedIntensity = hitData.intensity;
+            if (state.mode === 'dyads') {
+              state.dyadB = hitData.emotionId;
+            }
+            syncUI();
+            buildEmotionLabels();
+            updatePetalHighlights();
+          }
+        }
+      });
+
+      container.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        targetZoom = THREE.MathUtils.clamp(targetZoom + e.deltaY * 0.008, 6.2, 25.0);
+      }, { passive: false });
+    }
+
+    // =========================================================================
+    // UI BINDINGS & SYNCHRONIZATION
+    // =========================================================================
+    function setPanelCollapsed(collapsed) {
+      panelCollapsed = collapsed;
+      const panel = document.getElementById('inspector-panel');
+      const fab = document.getElementById('btn-open-explanation-fab');
+      const label = document.getElementById('btn-toggle-panel-label');
+
+      if (panel) {
+        panel.classList.toggle('hidden', panelCollapsed);
+      }
+      if (fab) {
+        fab.classList.toggle('hidden', !panelCollapsed);
+        fab.classList.toggle('flex', panelCollapsed);
+      }
+      if (label) {
+        label.textContent = panelCollapsed ? 'הצג הסבר' : 'הסתר הסבר';
+      }
+    }
+
+    function setMode(newMode) {
+      state.mode = newMode;
+      const modes = ['wheel', 'dyads', 'opposites'];
+      modes.forEach((m) => {
+        const btn = document.getElementById(`btn-mode-${m}`);
+        if (!btn) return;
+        if (m === newMode) {
+          btn.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-indigo-500 text-white shadow';
+        } else {
+          btn.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-300 hover:text-white';
+        }
+      });
+
+      const dyadPanel = document.getElementById('dyad-panel');
+      const oppPanel = document.getElementById('opposites-panel');
+      if (dyadPanel) dyadPanel.classList.toggle('hidden', newMode !== 'dyads');
+      if (oppPanel) oppPanel.classList.toggle('hidden', newMode !== 'opposites');
+
+      syncUI();
+      updatePetalHighlights();
+    }
+
+    function buildEmotionPills() {
+      const containerEl = document.getElementById('emotion-pills');
+      if (!containerEl) return;
+      containerEl.innerHTML = '';
+
+      EMOTIONS.forEach((em) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.emotionId = em.id;
+        btn.className = 'px-2 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer flex items-center justify-center gap-1';
+        btn.innerHTML = `<span>${em.icon}</span><span>${em.name}</span>`;
+        btn.addEventListener('click', () => {
+          state.selectedEmotionId = em.id;
+          if (state.mode === 'dyads') {
+            state.dyadB = em.id;
+          }
+          syncUI();
+          buildEmotionLabels();
+          updatePetalHighlights();
+        });
+        containerEl.appendChild(btn);
+      });
+    }
+
+    function buildIntensityButtons() {
+      const containerEl = document.getElementById('intensity-buttons');
+      if (!containerEl) return;
+      containerEl.innerHTML = '';
+
+      const levels = [
+        { key: 'low', labelPrefix: 'נמוכה' },
+        { key: 'mid', labelPrefix: 'בסיס' },
+        { key: 'high', labelPrefix: 'גבוהה' }
+      ];
+
+      levels.forEach((lvl) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.intensity = lvl.key;
+        btn.className = 'px-2 py-2 rounded-xl text-[11px] font-bold border transition cursor-pointer text-center leading-tight';
+        btn.addEventListener('click', () => {
+          state.selectedIntensity = lvl.key;
+          syncUI();
+          updatePetalHighlights();
+        });
+        containerEl.appendChild(btn);
+      });
+    }
+
+    function populateDyadSelects() {
+      const selA = document.getElementById('dyad-a');
+      const selB = document.getElementById('dyad-b');
+      if (!selA || !selB) return;
+
+      selA.innerHTML = '';
+      selB.innerHTML = '';
+
+      EMOTIONS.forEach((em) => {
+        const optA = document.createElement('option');
+        optA.value = em.id;
+        optA.textContent = `${em.icon} ${em.name}`;
+        selA.appendChild(optA);
+
+        const optB = document.createElement('option');
+        optB.value = em.id;
+        optB.textContent = `${em.icon} ${em.name}`;
+        selB.appendChild(optB);
+      });
+
+      selA.value = state.dyadA;
+      selB.value = state.dyadB;
+
+      selA.addEventListener('change', () => {
+        state.dyadA = selA.value;
+        syncUI();
+        updatePetalHighlights();
+      });
+
+      selB.addEventListener('change', () => {
+        state.dyadB = selB.value;
+        syncUI();
+        updatePetalHighlights();
+      });
+    }
+
+    function syncUI() {
+      const em = getEmotion(state.selectedEmotionId);
+      const opp = getEmotion(em.oppositeId);
+
+      document.querySelectorAll('#emotion-pills button').forEach((btn) => {
+        const active = btn.dataset.emotionId === em.id;
+        btn.className = active
+          ? 'px-2 py-1.5 rounded-xl text-xs font-extrabold border border-white/60 bg-indigo-500 text-white shadow transition cursor-pointer flex items-center justify-center gap-1'
+          : 'px-2 py-1.5 rounded-xl text-xs font-bold border border-slate-700/80 bg-slate-900/70 text-slate-300 hover:text-white transition cursor-pointer flex items-center justify-center gap-1';
+      });
+
+      document.getElementById('selected-icon').textContent = em.icon;
+      document.getElementById('selected-name').textContent = em.name;
+      document.getElementById('selected-opposite-badge').textContent = `מול: ${opp.icon} ${opp.name}`;
+      document.getElementById('selected-summary').textContent = em.summary;
+
+      const levels = [
+        { key: 'low', prefix: 'נמוכה' },
+        { key: 'mid', prefix: 'בסיס' },
+        { key: 'high', prefix: 'גבוהה' }
+      ];
+
+      document.querySelectorAll('#intensity-buttons button').forEach((btn, idx) => {
+        const lvl = levels[idx];
+        const active = state.selectedIntensity === lvl.key;
+        btn.innerHTML = `<div>${lvl.prefix}:</div><div class="font-extrabold">${em[lvl.key].name}</div>`;
+        btn.className = active
+          ? 'px-2 py-2 rounded-xl text-[11px] font-bold border border-indigo-300 bg-indigo-600 text-white shadow transition cursor-pointer text-center leading-tight'
+          : 'px-2 py-2 rounded-xl text-[11px] font-bold border border-slate-700 bg-slate-900/80 text-slate-300 hover:text-white transition cursor-pointer text-center leading-tight';
+      });
+
+      const activeTierObj = em[state.selectedIntensity] || em.mid;
+      document.getElementById('intensity-desc').innerHTML =
+        `<span class="font-extrabold text-amber-300">${activeTierObj.name}:</span> ${activeTierObj.desc}`;
+
+      const dyadInfo = getDyadInfo(state.dyadA, state.dyadB);
+      document.getElementById('dyad-title').textContent = dyadInfo.name;
+      document.getElementById('dyad-type').textContent = dyadInfo.type;
+      document.getElementById('dyad-explanation').textContent = dyadInfo.desc;
+
+      document.getElementById('opposites-text').textContent =
+        `הרגש "${em.name}" (${em.icon}) ניצב בדיוק מול "${opp.name}" (${opp.icon}) בקוטר הגלגל. במודל של פלוצ'יק, רגשות מנוגדים מייצגים כיוונים הפוכים של תגובה הסתגלותית.`;
+    }
+
+    function bindControlButtons() {
+      document.getElementById('btn-mode-wheel')?.addEventListener('click', () => setMode('wheel'));
+      document.getElementById('btn-mode-dyads')?.addEventListener('click', () => setMode('dyads'));
+      document.getElementById('btn-mode-opposites')?.addEventListener('click', () => setMode('opposites'));
+
+      const toggleLabelsBtn = document.getElementById('btn-toggle-labels');
+      toggleLabelsBtn?.addEventListener('click', () => {
+        state.showLabels = !state.showLabels;
+        toggleLabelsBtn.textContent = state.showLabels ? 'הסתר תוויות' : 'הצג תוויות';
+        updateLabelsState();
+      });
+
+      const explodeBtn = document.getElementById('btn-explode');
+      explodeBtn?.addEventListener('click', () => {
+        state.exploded = !state.exploded;
+        explodeBtn.textContent = state.exploded ? 'איחוד שכבות עוצמה' : 'פתיחת שכבות עוצמה';
+        buildEmotionLabels();
+      });
+
+      const resetBtn = document.getElementById('btn-reset-view');
+      resetBtn?.addEventListener('click', () => {
+        targetRotX = DEFAULT_ROT_X;
+        targetRotY = DEFAULT_ROT_Y;
+        targetZoom = getResponsiveZoom();
+        state.exploded = false;
+        if (explodeBtn) explodeBtn.textContent = 'פתיחת שכבות עוצמה';
+        setMode('wheel');
+        buildEmotionLabels();
+        updatePetalHighlights();
+      });
+
+      document.getElementById('btn-toggle-panel')?.addEventListener('click', () => {
+        setPanelCollapsed(!panelCollapsed);
+      });
+
+      document.getElementById('btn-close-panel-inside')?.addEventListener('click', () => {
+        setPanelCollapsed(true);
+      });
+
+      document.getElementById('btn-open-explanation-fab')?.addEventListener('click', () => {
+        setPanelCollapsed(false);
+      });
+
+      document.getElementById('btn-explain-current')?.addEventListener('click', () => {
+        const card = document.getElementById('emotion-card');
+        if (card) {
+          card.classList.add('ring-2', 'ring-amber-400/70');
+          setTimeout(() => card.classList.remove('ring-2', 'ring-amber-400/70'), 900);
+        }
+      });
+    }
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    window.addEventListener('load', () => {
+      buildEmotionPills();
+      buildIntensityButtons();
+      populateDyadSelects();
+      bindControlButtons();
+      syncUI();
+
+      const ok = initThreeScene();
+      if (ok) {
+        bindCanvasEvents();
+        window.addEventListener('resize', handleResize);
+        animate();
+      }
+    });
+  </script>
+</body>
+</html>
