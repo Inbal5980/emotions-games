@@ -284,10 +284,10 @@ const FAM={ /* two words per basic emotion, each with a hint */
 const ORDER=['joy','trust','fear','surprise','sad','disgust','anger','antic'];
 function sort(){
   const r1=[],r2=[];Object.keys(FAM).forEach(k=>{const p=shuffle(FAM[k]);r1.push({w:p[0][0],h:p[0][1],k});r2.push({w:p[1][0],h:p[1][1],k})});
-  let deck=shuffle(r1).concat(shuffle(r2)),total=0,right=0,round=0;
-  const deal=()=>{round++;const words=deck.splice(0,8);if(!words.length){return endScreen('מיון רגשות בסיסיים',right,total,'כל רגש שאנחנו מכירים קרוב לאחד משמונת הרגשות הבסיסיים, או משלב כמה מהם.',sort)}
-    setScore('סבב '+round+' מתוך 2');
-    shell('מיון רגשות בסיסיים','גררו כל רגש למשפחה שלו (או לחצו על רגש ואז על משפחה). בכל סבב יש מילה אחת לכל רגש בסיסי.',
+  let deck=shuffle(r1.concat(r2)),total=0,right=0,round=0;
+  const deal=()=>{round++;const words=deck.splice(0,16);if(!words.length){return endScreen('מיון רגשות בסיסיים',right,total,'כל רגש שאנחנו מכירים קרוב לאחד משמונת הרגשות הבסיסיים, או משלב כמה מהם.',sort)}
+    setScore(null);
+    shell('מיון רגשות בסיסיים','גררו כל רגש למשפחה שלו (או לחצו על רגש ואז על משפחה). לכל רגש בסיסי יש שתי מילים.',
       '<div class="pool zone" id="pool">'+words.map((x,j)=>'<button type="button" class="chip" data-j="'+j+'" title="'+x.h+'">'+x.w+'</button>').join('')+'</div>'+
       '<p class="sub" id="hint" aria-live="polite" style="min-height:1.6em;color:var(--yellow);font-weight:500">💡 לחצו על מילה כדי לראות רמז</p>'+
       '<div class="bins" style="margin-top:8px">'+ORDER.map(k=>'<div class="bin zone" data-k="'+k+'" style="--c:'+E[k].c+'"><div class="head">'+(E[k].img?'<img src="'+IMG[E[k].img]+'" alt="">':'<i></i>')+E[k].n+'</div><div class="in"></div></div>').join('')+'</div>'+
