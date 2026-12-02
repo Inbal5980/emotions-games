@@ -274,9 +274,9 @@ function order(then){
   const w=document.createElement('div');w.className='qwrap game';$('#stage').appendChild(w);
   let next=0;
   w.innerHTML='<div class="qhead"><span>🧩 משחקון: מסדרים את המחקר</span><span></span></div><p class="q">לחצו על השלבים לפי הסדר שבו הם קרו.</p><div class="ord" id="od"></div><div id="or"></div>';
-  shuffle(STEPS.map((_,j)=>j)).forEach(j=>{const b=document.createElement('button');b.type='button';b.className='opt';b.textContent=STEPS[j];
+  (()=>{let o;do{o=shuffle(STEPS.map((_,j)=>j))}while(o.some((v,k)=>v===k));return o})().forEach(j=>{const b=document.createElement('button');b.type='button';b.className='opt';b.textContent=STEPS[j];
     b.onclick=()=>{if(b.classList.contains('done'))return;
-      if(j===next){b.classList.add('done');b.disabled=true;b.insertAdjacentHTML('afterbegin','<span class="n">'+(next+1)+'</span>');const od=$('#od');od.insertBefore(b,od.children[next]);next++;$('#or').innerHTML='';
+      if(j===next){b.classList.add('done');b.disabled=true;b.insertAdjacentHTML('afterbegin','<span class="n">'+(next+1)+'</span>');next++;$('#or').innerHTML='';
         if(next===STEPS.length){burst();stars++;save();$('#or').innerHTML='<div class="fb good">⭐ סידרתם את כל המחקר! זה בדיוק "מהלך המחקר" שמופיע בשאלות בגרות.</div><div class="row" style="margin-top:10px"><button class="gbtn" type="button" id="on">לשאלות ←</button></div>';$('#on').onclick=then}}
       else{b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');$('#or').innerHTML='<div class="fb bad">לא השלב הזה. מה קרה לפני כן?</div>'}};
     $('#od').appendChild(b)});
@@ -341,7 +341,7 @@ function s2(){
    ['איזה זוג מפורסם מופיע בסרטון כדוגמה?',['הנסיך צ׳ארלס והנסיכה דיאנה','ברק ומישל אובמה','שני שחקנים מסדרה'],0,'מעיין בשן מנתחת את ההבעות שלהם בסרטון.','🎬 מהסרטון'],
    ['מה התחום של מעיין בשן, שמסבירה בסרטון?',['רופאת עיניים','מומחית ופרשנית לשפת גוף','שחקנית'],1,'היא מתמחה בקריאת שפת גוף והבעות פנים.','🎬 מהסרטון'],
    ['כמה זמן נמשכת מיקרו-הבעה?',['כמה שניות','רבע עד חצי שנייה','דקה שלמה'],1,'היא קצרה מאוד, ולכן קל לפספס אותה.'],
-   ['עומר אומר "הכול טוב" ומחייך, אבל לשבריר שנייה עבר על פניו מבט עצוב. מה זה?',['😐 רגש מעורב','⚡ מיקרו-הבעה','😴 סתם עייפות'],1,'הבעה קצרה ולא רצונית שחושפת את הרגש האמיתי מתחת לחיוך.']
+   ['עומר אומר "הכול טוב" ומחייך, אבל לשבריר שנייה עבר על פניו מבט עצוב. מה זה?',['😐 רגש מעורב','⚡ מיקרו-הבעה','🎭 מאקרו-הבעה'],1,'הבעה קצרה ולא רצונית שחושפת את הרגש האמיתי מתחת לחיוך. מאקרו-הבעה נמשכת יותר זמן, ואפשר לשלוט בה.'],
   ],()=>flash(()=>finish('s2','s3')));
 }
 
@@ -355,10 +355,10 @@ function s3(){
    '<div class="six">'+Object.keys(EMO).map(x=>'<figure>'+em(EMO[x],'',x)+x+'</figure>').join('')+'</div>');
   wireFlip();
   order(()=>asks('בודקים הבנה · 4 שאלות',[
-   ['מה הייתה מטרת המחקר של אקמן ופריזן?',['לבדוק אם אנשים בתרבויות שונות מביעים רגשות באותה צורה','לבדוק כמה זמן נמשכת מיקרו-הבעה','לבנות את גלגל הרגשות'],0,'זו המטרה במילים של הסיכום. כדאי לזכור אותה כך לבגרות.'],
+   ['איזו שאלה יכלה להיות השאלה שאקמן ופריזן ניסו לענות עליה?',['האם אמריקאי ובן שבט מפפואה יזהו את אותו רגש באותה תמונה?','כמה זמן נמשך חיוך אמיתי?','האם תינוקות בוכים יותר ממבוגרים?'],0,'המחקר בדק אם אנשים מתרבויות שונות מביעים ומזהים רגשות באותה צורה. זו בדיוק השאלה שלהם.'],
    ['למה היה חשוב לחקור שבט שמעולם לא ראה סרטים או תמונות?',['🏝️ כי הם גרו קרוב','📺 כדי לוודא שלא למדו את ההבעות מהתקשורת','🗣️ כי הם דיברו אנגלית'],1,'אם גם הם זיהו את הרגשות, היכולת לא נלמדה מהמערב.'],
-   ['על כמה רגשות נמצאה הסכמה רבה?',['4','6','8'],1,'כעס, פחד, הנאה, עצב, גועל והפתעה. (8 הם הרגשות של פלוטצ׳יק.)'],
-   ['מה המסקנה של המחקר?',['הבעות פנים נלמדות רק מהסביבה','הבעת רגשות ופירושם אוניברסליים, והיכולת כנראה גם מולדת','אי אפשר לזהות רגשות לפי הפנים'],1,'ממש כמו שאתם זיהיתם במשחק הפתיחה פרצופים של אנשים מכל העולם!']
+   ['על כמה רגשות נמצאה הסכמה רבה בין התרבויות?',['4 רגשות','6 רגשות','8 רגשות'],1,'כעס, פחד, הנאה, עצב, גועל והפתעה. (8 הם הרגשות של פלוטצ׳יק.)'],
+   ['בתחילת היחידה זיהיתם פרצופים של אנשים מכל העולם. מה זה מראה, לפי המסקנה של אקמן ופריזן?',['שכולנו ראינו את אותם סרטים, ולכן למדנו את אותן הבעות','שהבעות רגשות אוניברסליות, ולכן מזהים אותן בלי קשר לתרבות','שאפשר לזהות רגשות רק אצל אנשים מהתרבות שלנו'],1,'לפי אקמן ופריזן הבעת רגשות ופירושם אוניברסליים, והיכולת כנראה גם מולדת. אתם עשיתם בדיוק את הניסוי שלהם!'],
   ],()=>finish('s3','p')));
 }
 
@@ -366,9 +366,10 @@ function s3(){
 const PADLET='https://padlet.com/inbal_ariely/padlet-o5b4mlzgbfbu7qdh';
 function padlet(){
   stage('<h2>📸 משימה 1: עכשיו אתם החוקרים</h2><div class="steps">'+
-   '<div class="step"><span class="i">🤳</span><div><b>מעלים תמונה לפדלט</b><br>הפנים שלכם מביעים רגש, <u>או</u> צילום מסך מסדרה או סרט שאתם אוהבים. בלי לכתוב מה הרגש!</div></div>'+
-   '<div class="step"><span class="i">🕵️</span><div><b>מנחשים אצל אחרים</b><br>בחרו שתי תמונות אחרות בפדלט (שלא אתם העלתם) ורשמו איזה רגש לדעתכם הוא מביע ולפי מה בפנים זיהיתם.</div></div></div>'+
-   '<div class="row"><a class="gbtn p" href="'+PADLET+'" target="_blank" rel="noopener">לפדלט ↗</a><button class="gbtn" type="button" id="n">סיימתי ✔</button></div>','surprise','joy');
+   '<div class="step"><span class="i">👆</span><div><b>צעד 1: נכנסים לפדלט</b><br>לוחצים על הכפתור, והפדלט נפתח בלשונית חדשה.<div style="margin-top:8px"><a class="gbtn p" href="'+PADLET+'" target="_blank" rel="noopener">לפדלט ↗</a></div></div></div>'+
+   '<div class="step"><span class="i">🤳</span><div><b>צעד 2: מעלים תמונה לפדלט</b><br>הפנים שלכם מביעים רגש, <u>או</u> צילום מסך מסדרה או סרט שאתם אוהבים. בלי לכתוב מה הרגש!</div></div>'+
+   '<div class="step"><span class="i">🕵️</span><div><b>צעד 3: מנחשים אצל אחרים</b><br>בחרו שתי תמונות אחרות בפדלט (שלא אתם העלתם) ורשמו איזה רגש לדעתכם הוא מביע ולפי מה בפנים זיהיתם.</div></div></div>'+
+   '<div class="row"><button class="gbtn" type="button" id="n">סיימתי את שלושת הצעדים ✔</button></div>','surprise','joy');
   $('#n').onclick=()=>finish('p','q');
 }
 function quizEnd(){
