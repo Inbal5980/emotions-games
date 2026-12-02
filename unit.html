@@ -56,6 +56,8 @@ h2{margin:0;font-size:clamp(1.4rem,3.6vw,2.1rem);font-weight:800;text-align:cent
 .ic .i{font-size:2rem}
 .ic b{display:block;margin:4px 0}
 .ic p{margin:0;color:var(--muted);font-size:.92rem}
+.foot{margin-top:26px;padding-top:16px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:.85rem;line-height:1.7}
+.foot b{color:#fff}
 .prior{background:var(--panel);border-radius:20px;border-inline-start:6px solid var(--yellow);padding:14px 18px;max-width:820px;margin:0 auto;width:100%;text-align:right}
 .prior b.t{display:block;color:var(--yellow);font-size:1.05rem;margin-bottom:6px}
 .prior p{margin:0 0 6px}
@@ -167,6 +169,7 @@ a.tool:hover{border-color:var(--c)}
   <nav class="map" id="map" aria-label="מפת היחידה"></nav>
   <div class="tbar"><button class="gbtn b" type="button" data-tools>🎒 ארגז הכלים: עוד דרכים ללמוד</button></div>
   <section class="screen" aria-label="מסך היחידה"><div class="stage" id="stage" aria-live="polite"></div></section>
+  <footer class="foot"><div><b>© כל הזכויות שמורות לעינבל אריאלי</b></div><div>עינבל אריאלי – מומחית בשילוב טכנו-פדגוגיה בתהליכי הוראה-למידה-הערכה (הל"ה)</div></footer>
 </div>
 <div class="drawer" id="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="dtitle"><div class="dbox"><div class="dhead"><h2 id="dtitle">🎒 ארגז הכלים</h2><button class="x" type="button" id="dclose" aria-label="סגירה">✕</button></div><p class="sub" style="text-align:right">בחרו את הדרך שהכי מתאימה לכם. אפשר לפתוח בכל רגע, ולחזור בדיוק לאותו מקום.</p><div class="tools" id="tools"></div></div></div>
 <canvas id="fx" aria-hidden="true"></canvas>
