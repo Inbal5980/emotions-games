@@ -279,7 +279,7 @@ function order(then){
   (()=>{let o;do{o=shuffle(STEPS.map((_,j)=>j))}while(o.some((v,k)=>v===k));return o})().forEach(j=>{const b=document.createElement('button');b.type='button';b.className='opt';b.textContent=STEPS[j];
     b.onclick=()=>{if(b.classList.contains('done'))return;
       if(j===next){b.classList.add('done');b.disabled=true;b.insertAdjacentHTML('afterbegin','<span class="n">'+(next+1)+'</span>');next++;$('#or').innerHTML='';
-        if(next===STEPS.length){burst();stars++;save();$('#or').innerHTML='<div class="fb good">⭐ סידרתם את כל המחקר! זה בדיוק "מהלך המחקר" שמופיע בשאלות בגרות.</div><div class="row" style="margin-top:10px"><button class="gbtn" type="button" id="on">לשאלות ←</button></div>';$('#on').onclick=then}}
+        if(next===STEPS.length){const od=$('#od');setTimeout(()=>{[...od.children].sort((x,y)=>+x.querySelector('.n').textContent-+y.querySelector('.n').textContent).forEach(x=>od.appendChild(x))},450);burst();stars++;save();$('#or').innerHTML='<div class="fb good">⭐ סידרתם את כל המחקר! זה בדיוק "מהלך המחקר" שמופיע בשאלות בגרות.</div><div class="row" style="margin-top:10px"><button class="gbtn" type="button" id="on">לשאלות ←</button></div>';$('#on').onclick=then}}
       else{b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');$('#or').innerHTML='<div class="fb bad">לא השלב הזה. מה קרה לפני כן?</div>'}};
     $('#od').appendChild(b)});
 }
