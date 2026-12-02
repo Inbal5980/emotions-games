@@ -56,6 +56,12 @@ h2{margin:0;font-size:clamp(1.4rem,3.6vw,2.1rem);font-weight:800;text-align:cent
 .ic .i{font-size:2rem}
 .ic b{display:block;margin:4px 0}
 .ic p{margin:0;color:var(--muted);font-size:.92rem}
+.prior{background:var(--panel);border-radius:20px;border-inline-start:6px solid var(--yellow);padding:14px 18px;max-width:820px;margin:0 auto;width:100%;text-align:right}
+.prior b.t{display:block;color:var(--yellow);font-size:1.05rem;margin-bottom:6px}
+.prior p{margin:0 0 6px}
+.prior ul{margin:0 0 8px;padding-inline-start:1.3em}
+.prior li{margin:.2em 0}
+.prior a{color:var(--blue);font-weight:700}
 .check{display:flex;align-items:center;gap:10px;justify-content:center;background:var(--panel2);border-radius:999px;padding:10px 18px;max-width:420px;margin:0 auto;font-weight:700;cursor:pointer}
 .check input{width:24px;height:24px;accent-color:var(--green);cursor:pointer}
 
@@ -287,6 +293,7 @@ function order(then){
 /* 0: instructions */
 function ins(){
   stage('<h2>📋 לפני שמתחילים</h2><p class="sub">היחידה ממשיכה את מה שלמדנו בכיתה. לוקח בערך 30 דקות.</p>'+
+   '<div class="prior"><b class="t">📚 זה חלקו השני של פרק רגשות</b><p>בכיתה הספקנו ללמוד:</p><ul><li>מהו רגש? ארבעת המרכיבים</li><li>תאוריית הרגשות הבסיסיים של פלוטצ׳יק (<a href="https://sites.google.com/educ.org.il/plotchik1/full-page-embed" target="_blank" rel="noopener">למודל התלת-ממדי ↗</a>)</li></ul><p style="margin:0">🎒 בארגז הכלים תמצאו את <b>סיכום כל הפרק</b>, ולא רק את מה שילמד ביחידה זו.</p></div>'+
    '<div class="ins">'+
    '<div class="ic"><div class="i">🗺️</div><b>עוברים תחנה אחרי תחנה</b><p>4 תחנות קצרות. בכל אחת קצת תוכן ו-2–5 שאלות. עונים נכון כדי להתקדם.</p></div>'+
    '<div class="ic"><div class="i">⭐</div><b>אוספים כוכבים</b><p>על כל תשובה נכונה בניסיון הראשון. טעיתם? מנסים שוב.</p></div>'+
