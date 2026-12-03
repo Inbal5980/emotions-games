@@ -236,8 +236,7 @@ const TOOLS=[
  {i:'🎬',c:'var(--orange)',t:'סרטון סיכום',p:'כל החומר על רגשות ב-6 דקות.',video:'summary-video.mp4'},
  {i:'🎧',c:'var(--pink)',t:'פודקאסט',p:'מאזינים לחומר בדרך, בהליכה או באוטובוס (30 דק\').',audio:'podcast.m4a'},
  {i:'📄',c:'var(--yellow)',t:'סיכום',p:'סיכום חומר הלימוד מותאם לבגרות',url:'summary.pdf'},
- {i:'📊',c:'var(--purple)',t:'מצגת',p:'כל השקופיות של היחידה.',url:'presentation.pdf'},
- {i:'🧊',c:'var(--green)',t:'גלגל הרגשות בתלת-ממד',p:'מסובבים ורואים: ככל שמתקרבים למרכז, הרגש חזק יותר.',url:'https://sites.google.com/educ.org.il/plotchik1/full-page-embed'}
+ {i:'📊',c:'var(--purple)',t:'מצגת',p:'כל השקופיות של היחידה.',url:'presentation.pdf'}
 ];
 function tools(){
   $('#tools').innerHTML=TOOLS.map(x=>{
@@ -301,7 +300,7 @@ function ins(){
    '<div class="ic"><div class="i">🗺️</div><b>עוברים תחנה אחרי תחנה</b><p>4 תחנות קצרות. בכל אחת קצת תוכן ו-2–5 שאלות. עונים נכון כדי להתקדם.</p></div>'+
    '<div class="ic"><div class="i">⭐</div><b>אוספים כוכבים</b><p>על כל תשובה נכונה בניסיון הראשון. טעיתם? מנסים שוב.</p></div>'+
    '<div class="ic"><div class="i">📤</div><b>מגישים 2 משימות</b><p>פוסט בפדלט ושאלון סיכום בקלאסרום.</p></div>'+
-   '<div class="ic"><div class="i">🎒</div><b>ארגז כלים</b><p>פודקאסט, מצגת, סיכום, סרטונים ומודל תלת-ממד. פתוח לאורך כל הדרך.</p></div></div>'+
+   '<div class="ic"><div class="i">🎒</div><b>ארגז כלים</b><p>סרטון סיכום, פודקאסט, סיכום ומצגת. פתוח לאורך כל הדרך.</p></div></div>'+
    '<label class="check" for="agree"><input type="checkbox" id="agree"'+(agreed?' checked':'')+'> קראתי והבנתי את ההוראות ✔</label>'+
    '<div class="row"><button class="gbtn" type="button" id="st"'+(agreed?'':' disabled')+'>מתחילים</button></div>','joy','fear');
   $('#agree').onchange=e=>{agreed=e.target.checked;save();$('#st').disabled=!agreed;map()};
